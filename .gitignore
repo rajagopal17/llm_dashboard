@@ -216,3 +216,6 @@ __marimo__/
 
 # Streamlit
 .streamlit/secrets.toml
+
+# Generated canonical store (rebuilt by `python -m app.ingest` / at container startup)
+/data/

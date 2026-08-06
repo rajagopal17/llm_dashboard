@@ -1,0 +1,89 @@
+# =============================================================================
+# Config-driven ingestion.
+#
+# ADDING A NEW PURCHASE FILE OR MONTH NEEDS **NO CHANGE TO THIS FILE**:
+#   - drop a new workbook matching `file_glob` into the source folder, and/or
+#   - add a new monthly sheet (e.g. "Jul 26") to an existing workbook,
+#   then re-run:  python -m app.ingest
+#
+# The only metadata here is the source->canonical column map, which changes ONLY
+# if the ERP export layout itself changes — never when new periods arrive.
+# =============================================================================
+version: 1
+
+# Source folder resolution order:
+#   1. environment variable named by `source_dir_env`  (e.g. PURCHASES_SOURCE_DIR)
+#   2. `source_dir` below, resolved relative to the project root
+source_dir_env: PURCHASES_SOURCE_DIR
+source_dir: source
+
+meta_file: data/_meta.json
+schema_version: 1          # bump only on a breaking canonical-schema change
+
+datasets:
+  purchases:
+    description: Raw material purchase register (voucher line items)
+
+    # Any workbook in the source folder matching this glob is ingested.
+    # New monthly files are picked up automatically.
+    file_glob: "*Raw Material Purchases*.xlsx"
+
+    # Which sheets inside each workbook are monthly data sheets.
+    # Matches "Apr 26", "May 26", "June 26", "Jul 26", ... — new months auto-included.
+    sheet_name_regex: '^[A-Za-z]{3,9}\s?\d{2}$'
+
+    header_row: 16            # 1-based row that holds the column headers (rows 1-15 = banner)
+
+    # Row filter: keep only genuine line rows; drops footer/grand-total/"Exported On" rows.
+    keep_rows:
+      require_nonblank: ["Purchase Voucher Number"]
+      equals:
+        "Accounting Site Code": "KEPL_1"
+
+    # source_month is derived from the sheet name (e.g. "June 26" -> "Jun-26").
+    period_from: sheet_name
+
+    # source column  ->  canonical column   (ticket 1 schema)
+    columns:
+      "Accounting Site Code": site_code
+      "Purchase Voucher Number": voucher_no
+      "Purchase Voucher Date": voucher_date
+      "Voucher Type": voucher_type
+      "Supplier Code": supplier_code
+      "Supplier Description": supplier_name
+      "Supplier State": supplier_state
+      "Invoice Number": invoice_no
+      "Invoice Date": invoice_date
+      "GRN Number": grn_no
+      "GRN Date": grn_date
+      "Item Category": item_category
+      "Purchase Item / Service Code": item_code
+      "Purchase Item / Service Description": item_desc
+      "Purchase Item / Service Quantity": quantity_kg
+      "Purchase Item/ Service Rate ( Domestic Currency)": rate_dc
+      "Purchase Item / Service Amount (DC)": gross_amount_dc
+      "Tax Amount (DC)": tax_amount_dc
+      "Net Amount in Domestic Currency": net_amount_dc
+      "Accounting Status": accounting_status
+      "Status Of Payment": payment_status
+      "Posting Date": posting_date
+      "Due Date": due_date
+      "Approved By": approved_by
+
+    dtypes:
+      # kept as text (may have leading chars / mixed types)
+      strings: [voucher_no, invoice_no, grn_no, supplier_code, item_code, site_code]
+      floats:  [quantity_kg, rate_dc, gross_amount_dc, tax_amount_dc, net_amount_dc]
+      dates:   [voucher_date, invoice_date, grn_date, posting_date, due_date]
+
+    date_format: "%d-%m-%Y"
+
+    # Integrity checks run at ingest (warn-only; never block).
+    assertions:
+      - name: gross_equals_qty_times_rate
+        expr: "(gross_amount_dc - quantity_kg * rate_dc).abs() < 2"
+      - name: net_equals_gross_plus_tax
+        expr: "(net_amount_dc - (gross_amount_dc + tax_amount_dc)).abs() < 2"
+
+    output:
+      store: data/purchases.parquet
