@@ -1,0 +1,50 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Purchase Finance Dashboard</title>
+  <link rel="stylesheet" href="/static/style.css" />
+</head>
+<body>
+  <header>
+    <h1>Purchase Finance Dashboard</h1>
+    <span id="status" class="status"></span>
+  </header>
+
+  <main>
+    <aside class="controls">
+      <div class="modes" role="tablist" aria-label="Dashboard mode">
+        <button id="modeStatic" class="mode-btn active" role="tab" aria-selected="true">Build from criteria</button>
+        <button id="modeDynamic" class="mode-btn" role="tab" aria-selected="false">Ask in plain English</button>
+      </div>
+
+      <section id="staticPanel" class="card">
+        <h2>Build from criteria</h2>
+        <p class="hint">Pick a report or skill and set filters drawn from your data.</p>
+        <label>Report / skill
+          <select id="skill"></select>
+        </label>
+        <div id="params"></div>
+        <label class="checkbox"><input type="checkbox" id="narrate" checked /> Narrate (LLM summary)</label>
+        <button id="runBtn">Run</button>
+      </section>
+
+      <section id="dynamicPanel" class="card hidden">
+        <h2>Ask in plain English</h2>
+        <p class="hint">Describe what you want; the LLM picks up to <span id="maxSkills">3</span> skills to answer.</p>
+        <textarea id="nl" rows="3" placeholder="e.g. how did prices move month on month and which suppliers drove our spend?"></textarea>
+        <label class="checkbox"><input type="checkbox" id="narrateAsk" checked /> Narrate (LLM summary)</label>
+        <button id="askBtn">Ask</button>
+        <p id="askMsg" class="msg"></p>
+      </section>
+    </aside>
+
+    <section id="results" class="results">
+      <p class="placeholder">Pick a report or ask a question to begin.</p>
+    </section>
+  </main>
+
+  <script src="/static/app.js"></script>
+</body>
+</html>

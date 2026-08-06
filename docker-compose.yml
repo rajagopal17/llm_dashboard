@@ -1,0 +1,11 @@
+services:
+  dashboard:
+    build: .
+    ports:
+      - "8090:8000"          # host 8090 -> container 8000 (8000/8080 taken on host)
+    env_file:
+      - .env                  # OPENAI_API_KEY + OPENAI_MODEL; never baked into the image
+    volumes:
+      - ./source:/app/source  # drop new *Raw Material Purchases*.xlsx here, then restart
+      - ./data:/app/data      # canonical parquet persists across restarts
+    restart: unless-stopped
